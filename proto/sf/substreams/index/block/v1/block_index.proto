@@ -1,0 +1,61 @@
+syntax = "proto3";
+
+package sf.substreams.index.block.v1;
+
+import "sf/substreams/sink/sql/schema/v1/schema.proto";
+
+message Transactions {
+  repeated Transaction transactions = 1;
+}
+
+message Transaction {
+  option (schema.table) = {
+    name: "transactions"
+    clickhouse_table_options: {
+      order_by_fields: [{name: "trx_hash"}]
+    }
+  };
+
+  string trx_hash = 1 [(schema.field) = {primary_key: true}];
+
+  // Hash is the block's hash.
+  string block_hash = 2;
+  // Number is the block's height at which this block was mined.
+  uint64 block_number = 3;
+
+  string from = 22;
+  string public_key = 24;
+  int32 status = 30;
+
+
+  repeated Call calls = 32;
+  repeated Log logs = 25;
+
+}
+
+message Call {
+  option (schema.table) = {
+    name: "calls",
+    child_of: "transactions on trx_hash"
+    clickhouse_table_options: {
+      order_by_fields: [{name: "pk, address"}]
+    }
+  };
+  string pk = 1 [(schema.field) = {primary_key: true}];;
+  string address = 6;
+  optional string address_delegates_to = 34;
+}
+
+message Log {
+  option (schema.table) = {
+    name: "logs"
+    child_of: "transactions on trx_hash"
+    clickhouse_table_options: {
+      order_by_fields: [{name: "pk, address"}]
+    }
+  };
+  string pk = 1 [(schema.field) = {primary_key: true}];
+  string address = 2;
+  repeated string topics = 3;
+//  bytes data = 3;
+}
